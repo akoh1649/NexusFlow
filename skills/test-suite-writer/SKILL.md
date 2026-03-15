@@ -1,0 +1,393 @@
+---
+name: test-suite-writer
+description: Generates comprehensive pytest test suites for Python modules. Covers happy paths, edge cases, boundary conditions, error handling, async functions, fixtures, parametrized tests, and mocking of external dependencies. Runs tests, analyzes failures, iterates until passing. Produces a coverage report. No external API required.
+---
+
+# Test Suite Writer Skill
+
+## When to use
+Activate when the user wants any of the following:
+- "Write tests for this Python file/module/class"
+- "Improve test coverage"
+- "Add pytest tests"
+- "Generate a test suite"
+- "I need unit tests / integration tests / edge case tests"
+- Pre-commit: "make sure my module is tested before I push"
+- TDD setup: "write failing tests first, then I'll implement"
+- Regression prevention: "write tests that will catch future regressions"
+
+Supports: Python 3.8+, pytest, asyncio, dataclasses, Pydantic, SQLAlchemy, FastAPI, Django, and general Python code.
+
+## Workflow
+
+### Phase 1 — Read and Understand the Code
+1. `read_file` the target module (or all `.py` files in directory).
+2. Build an inventory:
+
+```python
+# For each module, identify:
+inventory = {
+    'functions': [],      # standalone functions with signature + docstring
+    'classes': [],        # class name + methods
+    'async_functions': [], # coroutines needing pytest-asyncio
+    'exceptions': [],     # custom exceptions defined
+    'constants': [],      # module-level constants
+    'external_deps': [],  # imports from requests, boto3, db connections, etc.
+    'entry_points': [],   # __main__, CLI endpoints, FastAPI routes
+}
+```
+
+For each public function/method, note:
+- Input types (from type hints or docstring)
+- Return type
+- Side effects (file I/O, network, DB, stdout)
+- Documented exceptions (`raises:` in docstring)
+- Known edge cases from implementation
+
+### Phase 2 — Plan Test Coverage
+For each item in inventory, design test cases:
+
+**Happy path:**
+- Typical input → expected output
+- Full success path with all optional params specified
+
+**Boundary conditions:**
+- Numeric: 0, 1, -1, `maxint`, `float('inf')`, `float('nan')`
+- Strings: empty `""`, single char, whitespace only, very long (10k chars), Unicode, special chars
+- Collections: empty list/dict, single item, large collection (100k items)
+- None values for optional parameters
+- Boolean edge: True, False
+- Datetime: today, epoch, far future (2100), timezone-aware vs naive
+
+**Error conditions:**
+- Wrong type input (where type hints say `int`, pass `str`)
+- None where required
+- Negative values where positive required
+- Out-of-range enum values
+- File not found (if reading files)
+- Empty file (if reading files)
+- Malformed input (if parsing)
+
+**Concurrency / async:**
+- `pytest.mark.asyncio` for all coroutines
+- Test timeout behavior
+- Test cancellation
+
+**State mutation:**
+- Verify state before and after
+- Verify idempotency if claimed
+- Verify original input not mutated (for functions that shouldn't mutate)
+
+### Phase 3 — Write conftest.py (Shared Fixtures)
+`write_file("tests/conftest.py", ...)`:
+
+```python
+"""Shared test fixtures for <module_name> test suite."""
+import pytest
+import tempfile
+import os
+from pathlib import Path
+from unittest.mock import MagicMock, AsyncMock, patch
+
+
+# ── File system fixtures ──────────────────────────────────────────────────────
+
+@pytest.fixture
+def tmp_dir(tmp_path):
+    """Provides a temporary directory that is cleaned up after the test."""
+    return tmp_path
+
+
+@pytest.fixture
+def sample_csv(tmp_path):
+    """Creates a sample CSV file for testing."""
+    csv_content = "id,name,value\n1,Alice,100\n2,Bob,200\n3,,300\n"
+    f = tmp_path / "sample.csv"
+    f.write_text(csv_content)
+    return str(f)
+
+
+# ── Database fixtures (if DB used) ────────────────────────────────────────────
+
+@pytest.fixture
+def mock_db_session():
+    """Mock database session to avoid real DB calls."""
+    session = MagicMock()
+    session.query.return_value.filter.return_value.first.return_value = None
+    return session
+
+
+# ── Network fixtures ──────────────────────────────────────────────────────────
+
+@pytest.fixture
+def mock_requests(monkeypatch):
+    """Patches requests.get/post to avoid real network calls."""
+    mock = MagicMock()
+    mock.get.return_value.status_code = 200
+    mock.get.return_value.json.return_value = {}
+    monkeypatch.setattr("requests.get", mock.get)
+    monkeypatch.setattr("requests.post", mock.post)
+    return mock
+
+
+# ── Async event loop ──────────────────────────────────────────────────────────
+
+@pytest.fixture(scope="session")
+def event_loop_policy():
+    """Use default event loop policy."""
+    import asyncio
+    return asyncio.DefaultEventLoopPolicy()
+```
+
+### Phase 4 — Write Test File
+`write_file("tests/test_<module>.py", ...)`:
+
+```python
+"""
+Test suite for <module_name>.
+
+Coverage target: happy paths, edge cases, error conditions.
+Generated by: NexusFlow Test Suite Writer
+"""
+import pytest
+import asyncio
+from unittest.mock import MagicMock, AsyncMock, patch, call
+from pathlib import Path
+
+from <module_name> import (
+    FunctionA,
+    ClassB,
+    CustomError,
+)
+
+
+# ═══════════════════════════════════════════════════════════════
+# Test class structure (group by function/class under test)
+# ═══════════════════════════════════════════════════════════════
+
+class TestFunctionA:
+    """Tests for function_a()."""
+    
+    # -- Happy path -------------------------------------------------------
+    
+    def test_basic_usage(self):
+        """function_a returns correct result for typical input."""
+        result = FunctionA("hello", count=3)
+        assert result == ["hello", "hello", "hello"]
+    
+    def test_returns_empty_list_for_count_zero(self):
+        """function_a returns [] when count=0 (boundary condition)."""
+        assert FunctionA("x", count=0) == []
+    
+    # -- Parametrized tests -----------------------------------------------
+    
+    @pytest.mark.parametrize("input_val, count, expected", [
+        ("a", 1,  ["a"]),
+        ("",  3,  ["", "", ""]),
+        ("x", 100, ["x"] * 100),
+    ])
+    def test_parametrized_basic(self, input_val, count, expected):
+        """function_a produces correct list for various inputs."""
+        assert FunctionA(input_val, count=count) == expected
+    
+    # -- Edge cases -------------------------------------------------------
+    
+    def test_unicode_input(self):
+        """function_a handles Unicode strings correctly."""
+        result = FunctionA("你好", count=2)
+        assert result == ["你好", "你好"]
+    
+    def test_very_large_count(self):
+        """function_a handles large count without memory error."""
+        result = FunctionA("x", count=10_000)
+        assert len(result) == 10_000
+    
+    # -- Error conditions ------------------------------------------------
+    
+    def test_raises_on_negative_count(self):
+        """function_a raises ValueError for negative count."""
+        with pytest.raises(ValueError, match="count must be non-negative"):
+            FunctionA("x", count=-1)
+    
+    def test_raises_on_none_input(self):
+        """function_a raises TypeError when input is None."""
+        with pytest.raises(TypeError):
+            FunctionA(None, count=1)
+
+
+class TestClassB:
+    """Tests for ClassB."""
+    
+    @pytest.fixture
+    def instance(self):
+        """Create a fresh ClassB instance for each test."""
+        return ClassB(config={"timeout": 30})
+    
+    def test_init_sets_defaults(self, instance):
+        """ClassB initializes with correct default values."""
+        assert instance.timeout == 30
+        assert instance.connected is False
+    
+    def test_process_mutates_state(self, instance):
+        """ClassB.process() updates internal state as expected."""
+        original_count = instance.processed_count
+        instance.process({"key": "value"})
+        assert instance.processed_count == original_count + 1
+    
+    def test_process_does_not_mutate_input(self, instance):
+        """ClassB.process() does not modify the input dict."""
+        original = {"key": "value", "flag": True}
+        input_copy = original.copy()
+        instance.process(input_copy)
+        assert input_copy == original  # ensure no mutation
+    
+    # Mocking external dependency (e.g., HTTP call)
+    def test_connect_calls_external_service(self, instance):
+        """ClassB.connect() calls the external service exactly once."""
+        with patch("module_name.requests.post") as mock_post:
+            mock_post.return_value.status_code = 200
+            instance.connect()
+            mock_post.assert_called_once()
+    
+    def test_connect_raises_on_http_error(self, instance):
+        """ClassB.connect() raises ConnectionError on non-200 response."""
+        with patch("module_name.requests.post") as mock_post:
+            mock_post.return_value.status_code = 503
+            with pytest.raises(ConnectionError):
+                instance.connect()
+
+
+class TestAsyncFunctions:
+    """Tests for async coroutines."""
+    
+    @pytest.mark.asyncio
+    async def test_async_fetch_returns_data(self):
+        """async_fetch() returns parsed JSON on success."""
+        with patch("module_name.aiohttp.ClientSession") as mock_session:
+            mock_resp = AsyncMock()
+            mock_resp.json.return_value = {"status": "ok"}
+            mock_resp.status = 200
+            mock_session.return_value.__aenter__.return_value.get.return_value.__aenter__.return_value = mock_resp
+            
+            result = await async_fetch("https://example.com/api")
+            assert result == {"status": "ok"}
+    
+    @pytest.mark.asyncio
+    async def test_async_fetch_timeout(self):
+        """async_fetch() raises TimeoutError on slow response."""
+        import asyncio
+        with patch("module_name.aiohttp.ClientSession") as mock_session:
+            mock_session.return_value.__aenter__.return_value.get.side_effect = asyncio.TimeoutError()
+            with pytest.raises(TimeoutError):
+                await async_fetch("https://slow.example.com", timeout=0.001)
+
+
+class TestFileOperations:
+    """Tests for functions that read/write files."""
+    
+    def test_read_csv_success(self, sample_csv):
+        """read_csv() successfully loads a valid CSV file."""
+        result = read_csv(sample_csv)
+        assert len(result) == 3
+        assert result[0]["name"] == "Alice"
+    
+    def test_read_csv_file_not_found(self, tmp_path):
+        """read_csv() raises FileNotFoundError for missing file."""
+        with pytest.raises(FileNotFoundError):
+            read_csv(str(tmp_path / "nonexistent.csv"))
+    
+    def test_write_output_creates_file(self, tmp_dir):
+        """write_output() creates the expected output file."""
+        output_path = tmp_dir / "out.txt"
+        write_output(str(output_path), "content")
+        assert output_path.exists()
+        assert output_path.read_text() == "content"
+    
+    def test_write_output_overwrites_existing(self, tmp_dir):
+        """write_output() overwrites existing file content."""
+        f = tmp_dir / "existing.txt"
+        f.write_text("old content")
+        write_output(str(f), "new content")
+        assert f.read_text() == "new content"
+```
+
+### Phase 5 — Run Tests
+```bash
+cd <task_dir>
+python -m pytest tests/test_<module>.py -v --tb=short 2>&1
+```
+
+**Interpret results and iterate (up to 5 rounds):**
+- `FAILED` due to wrong assumption → read the source again, fix the test
+- `FAILED` due to actual bug in source → report the bug clearly, don't just fix the test
+- `ERROR` (import error, fixture error) → fix setup, not test logic
+- `PASSED` after modifications → note what needed to change
+
+If `pytest-cov` available:
+```bash
+python -m pytest tests/ --cov=<module_name> --cov-report=term-missing 2>&1
+```
+
+### Phase 6 — Write Coverage Report
+`write_file("tests/coverage_report.md", ...)`:
+
+```markdown
+# Test Coverage Report: <module_name>
+
+## Summary
+| Metric | Value |
+|--------|-------|
+| Functions covered | 12/14 |
+| Lines covered | 87% |
+| Branch coverage | 74% |
+| Tests written | 38 |
+| Tests passing | 38/38 |
+
+## Coverage by Function
+| Function | Tests | Happy | Edge | Error | Async | Notes |
+|----------|-------|-------|------|-------|-------|-------|
+| function_a | 8 | ✓ | ✓ | ✓ | — | Parametrized |
+| ClassB.process | 5 | ✓ | ✓ | ✓ | — | |
+| async_fetch | 3 | ✓ | — | ✓ | ✓ | Timeout tested |
+
+## Uncovered Code
+- `function_c()` — not tested (private helper, invoked indirectly via function_a)
+- Lines 45–48: exception handler for ConnectionResetError — rare platform error
+
+## Bugs Found During Testing
+1. `ClassB.process()` mutates input dict (line 87) — test `test_process_does_not_mutate_input` fails
+2. `async_fetch()` raises `AttributeError` instead of `TimeoutError` on timeout — type mismatch
+
+## Recommendations
+- Add integration tests for database-connected paths once test DB is available
+- Consider property-based testing (hypothesis) for `parse_config()`
+```
+
+## Key rules
+- **Never mock the module under test** — only mock its external dependencies.
+- **No vacuous tests** — `assert True`, `assert result is not None` without context are banned.
+- **One assertion concept per test** — tests shouldn't test 5 unrelated things at once.
+- **Use `tmp_path`** for all file I/O — never write to absolute paths.
+- **Async tests need `@pytest.mark.asyncio`** — always import and apply.
+- **Parametrize** when testing the same logic with ≥3 different inputs.
+- **Fix tests to match reality** only if the test had wrong assumptions — bugs in source are bugs.
+- **conftest.py** for all shared fixtures — never duplicate fixture code across test files.
+
+## Edge Cases to Handle
+- Module with no public functions → test `__init__` behavior and class instantiation only
+- Heavily IO-bound module (reads many files) → mock all IO with `monkeypatch`
+- Module with global state → reset it between tests with `monkeypatch.setattr`
+- CLI entry point (`if __name__ == '__main__'`) → test with `subprocess.run` or `click.testing.CliRunner`
+- Module imports fail (missing optional dep) → use `pytest.importorskip`
+- Pydantic models → test validation errors (`.model_validate` with bad data)
+- FastAPI routes → use `TestClient(app)` from `fastapi.testclient`
+- Functions with `random` → seed with `random.seed(42)` or mock `random.random`
+- Time-dependent code → monkeypatch `datetime.now()` or `time.time()`
+
+## Example invocations
+- "Write tests for worker_tools.py"
+- "Generate a comprehensive test suite for the bridge module"
+- "Add pytest coverage for all public methods in skills/manager.py"
+- "Write tests for the FastAPI routes in server.py"
+- "I need edge case tests for my CSV parser"
+- "Write failing tests first for this spec, then I'll implement"

@@ -1,0 +1,50 @@
+# ============================================================
+#  NexusFlow -- Python dependencies
+#  Install: pip install -r backend/requirements.txt
+# ============================================================
+
+# -- Web server -----------------------------------------------
+fastapi>=0.115.0            # REST API + WebSocket server
+uvicorn[standard]>=0.30.0   # ASGI server (includes websockets, httptools)
+websockets>=12.0            # WebSocket protocol support
+python-multipart>=0.0.9     # Required by FastAPI for form data
+
+# -- AI framework ---------------------------------------------
+pydantic-ai>=0.0.50         # Multi-agent framework (0.0.50+ has GoogleProvider,
+                            # AnthropicProvider, deepseek_model_profile)
+pydantic>=2.0               # Data validation (pydantic-ai dependency)
+
+# -- LLM provider SDKs ----------------------------------------
+openai>=1.30.0              # OpenAI / DeepSeek / Kimi (OpenAI-compatible)
+anthropic>=0.25.0           # Anthropic Claude provider
+google-generativeai>=0.7.0  # Google Gemini provider
+
+# -- Configuration --------------------------------------------
+python-dotenv>=1.0          # Loads .env file (BASE_URL, API_KEY)
+
+# -- Async utilities ------------------------------------------
+nest-asyncio>=1.6           # Allows asyncio in already-running event loops
+                            # (needed for run_sync inside async contexts)
+
+# -- JSON utilities -------------------------------------------
+json-repair>=0.29.0         # Repairs malformed / truncated JSON from LLMs
+
+# -- Web search -----------------------------------------------
+# search_web uses html.duckduckgo.com via requests+beautifulsoup4 (no extra package needed)
+# Optional: set SERPER_API_KEY or BRAVE_SEARCH_API_KEY in .env for more reliable search
+
+# -- Web scraping & HTTP --------------------------------------
+requests>=2.31              # HTTP client (fetch_webpage tool)
+httpx>=0.27.0               # Async HTTP client (provider connectivity test)
+beautifulsoup4>=4.12        # HTML parsing (fetch_webpage tool)
+lxml>=4.9                   # Fast HTML/XML parser backend for BeautifulSoup
+
+# -- Document processing --------------------------------------
+pymupdf>=1.24.0             # PDF text/table extraction (import fitz)
+                            # PyPI name: pymupdf   ->   import fitz
+python-docx>=1.1.0          # Word document reading/writing (import docx)
+openpyxl>=3.1.0             # Excel file support (used via pandas)
+pandas>=2.0                 # Data analysis, CSV/Excel handling
+
+# -- YAML (skills metadata) -----------------------------------
+pyyaml>=6.0                 # SKILL.md front-matter parsing (import yaml)

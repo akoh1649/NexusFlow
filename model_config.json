@@ -1,0 +1,12 @@
+{
+  "agent_coordinator": "SENTINEL",
+  "agent_manager": "GPT4O-MGR",
+  "agent_worker": "GPT4O-WKR",
+  "chat": "CLAUDE-CHAT",
+  "skill_coordinator": "DS-COORD",
+  "skill_manager": "DS-MGR",
+  "skill_worker": "DS-WKR",
+  "swarm_planner": "KIMI-PLAN",
+  "swarm_manager": "KIMI-MGR",
+  "swarm_worker": "KIMI-WKR"
+}

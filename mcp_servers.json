@@ -1,0 +1,110 @@
+{
+  "_comment": "NexusFlow MCP server configuration. All built-in servers require no API key.",
+  "mcpServers": {
+    "web_search": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["./mcp/servers/baidu_search_server.py"],
+      "description": "Multi-engine web search — no API key required. Engines: DuckDuckGo and Bing. Tools: web_search, news_search, search_all.",
+      "enabled": true
+    },
+    "news": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["./mcp/servers/news_server.py"],
+      "description": "Real-time news via free RSS feeds — no API key required. Sources: Google News, BBC, Hacker News, Reuters. Tools: search_news, get_top_headlines, get_source_feed, get_trending_topics, get_news_summary.",
+      "enabled": true
+    },
+    "wikipedia": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["./mcp/servers/wikipedia_server.py"],
+      "description": "Wikipedia and Wikidata knowledge search — no API key required. Tools: search_wikipedia, get_article, get_summary, search_wikidata, get_entity_facts.",
+      "enabled": true
+    },
+    "arxiv": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["./mcp/servers/arxiv_server.py"],
+      "description": "Academic paper search via Semantic Scholar (200M+ papers) and arXiv — no API key required. Tools: search_papers, get_paper, get_recent_papers, search_authors, get_citations.",
+      "enabled": true
+    },
+    "weather": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["./mcp/servers/weather_server.py"],
+      "description": "Global weather via Open-Meteo — 100% free, no API key. Current conditions, forecasts, and historical data for any location. Tools: get_current_weather, get_forecast, get_hourly_forecast, search_location, get_historical_weather.",
+      "enabled": true
+    },
+    "market": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["./mcp/servers/market_server.py"],
+      "description": "Financial market data via Yahoo Finance — no API key required. Stocks, ETFs, crypto, forex, indices. Tools: get_quote, get_history, search_ticker, get_market_summary, get_crypto_price, get_exchange_rate.",
+      "enabled": true
+    },
+    "tech_community": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["./mcp/servers/zhihu_server.py"],
+      "description": "Developer community content — no API key required. Sources: Hacker News, Dev.to, GitHub Trending, Reddit, Stack Overflow. Tools: get_hackernews, get_devto_articles, get_github_trending, get_reddit_posts, search_stackoverflow.",
+      "enabled": true
+    },
+    "maps": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["./mcp/servers/amap_server.py"],
+      "description": "Geocoding and location services via OpenStreetMap — no API key required. Tools: geocode, reverse_geocode, search_places, calculate_distance, find_nearby.",
+      "enabled": true
+    },
+    "translate": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["./mcp/servers/baidu_translate_server.py"],
+      "description": "Multi-language translation via MyMemory — no API key required. 60+ languages, 5000 chars/day free. Tools: translate, detect_language, list_languages, batch_translate.",
+      "enabled": true
+    },
+    "sqlite": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-sqlite", "--db-path", "./WorkDatabase/nexusflow.db"],
+      "description": "SQLite database MCP server. Requires Node.js. Install: npm install -g @modelcontextprotocol/server-sqlite. Best for: structured data storage and complex SQL queries.",
+      "enabled": false
+    },
+    "fetch": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-fetch"],
+      "description": "HTTP fetch MCP server with Puppeteer rendering. Requires Node.js. Best for: scraping JavaScript-heavy pages and APIs requiring browser context.",
+      "enabled": false
+    },
+    "filesystem": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "./"],
+      "description": "Filesystem MCP server with sandboxed access. Requires Node.js. Best for: bulk file operations and directory management.",
+      "enabled": false
+    },
+    "postgres": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres", "postgresql://localhost:5432/nexusflow"],
+      "description": "PostgreSQL database MCP server. Requires Node.js and a running PostgreSQL instance. Update the connection string before enabling.",
+      "enabled": false
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-playwright"],
+      "description": "Browser automation via Playwright. Requires Node.js. Best for: automating web tasks and scraping JavaScript-rendered pages.",
+      "enabled": false
+    },
+    "sequential_thinking": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"],
+      "description": "Structured step-by-step reasoning tool. Requires Node.js. Best for: complex multi-step reasoning and decision analysis.",
+      "enabled": false
+    }
+  }
+}
